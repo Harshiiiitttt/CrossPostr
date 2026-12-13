@@ -83,8 +83,11 @@ export interface BlogSection {
   subtopics?: BlogSubtopic[];
 }
 
+export const BLOG_WORD_TARGET = 1200;
+
 export interface SeoBlog {
   title: string; // H1
+  metaDescription?: string; // 140-165 char SEO meta snippet
   intro: string[]; // 1-2 intro paragraphs right under the H1
   sections: BlogSection[]; // H2 blocks, each shaped per its content
   vetCta: string; // mandatory "Get help from a CuddlyTails AI vet here." line

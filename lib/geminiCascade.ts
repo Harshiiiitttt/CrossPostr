@@ -7,12 +7,13 @@
 export const GEMINI_MODEL_CASCADE: readonly string[] = [
   "gemini-3.5-flash-lite",
   "gemini-flash-lite-latest",
-  "gemini-3.5-flash",
   "gemini-3-flash-preview",
+  "gemini-3.1-flash-lite",
+  "gemini-3.1-flash-lite-preview",
   "gemini-3.8-flash",
   "gemini-3.7-flash",
   "gemini-3.6-flash",
-  "gemini-flash-latest",
+  "gemini-3.5-flash",
 ];
 
 interface CooldownEntry {
@@ -28,9 +29,9 @@ const modelCooldowns: Map<string, CooldownEntry> =
   globalForCooldowns.__geminiCooldowns ??
   (globalForCooldowns.__geminiCooldowns = new Map<string, CooldownEntry>());
 
-const COOLDOWN_DAILY_QUOTA_MS = 15 * 60 * 1000; // 15 min when limit: 0 or daily quota exhausted
-const COOLDOWN_RATE_LIMIT_MS = 90 * 1000;       // 90s when per-minute RPM/TPM hit
-const COOLDOWN_OVERLOADED_MS = 10 * 60 * 1000;  // 10 min when 503 high demand or timeout
+const COOLDOWN_DAILY_QUOTA_MS = 10 * 60 * 1000; // 10 min when limit: 0 or daily quota exhausted
+const COOLDOWN_RATE_LIMIT_MS = 45 * 1000;       // 45s when per-minute RPM/TPM hit
+const COOLDOWN_OVERLOADED_MS = 20 * 1000;       // 20s when transient 503 high demand or timeout
 const COOLDOWN_NOT_FOUND_MS = 24 * 60 * 60 * 1000; // 24h when model is 404/deprecated
 
 function markModelCooldown(model: string, status: number | "TIMEOUT", errBody: string): void {
@@ -111,55 +112,100 @@ export interface GeminiCascadeResult {
   modelUsed: string;
 }
 
+function buildModelBody(
+  body: Record<string, unknown>,
+  includeMinimalThinking: boolean
+): Record<string, unknown> {
+  if (!includeMinimalThinking) return body;
+  const genConfig = (body.generationConfig ?? {}) as Record<string, unknown>;
+  if (genConfig.thinkingConfig) return body;
+  return {
+    ...body,
+    generationConfig: {
+      ...genConfig,
+      thinkingConfig: { thinkingLevel: "MINIMAL" },
+    },
+  };
+}
+
 /**
  * Calls the Gemini generateContent endpoint using the tiered model cascade.
- * Automatically skips models on cooldown and immediately falls back to the next
- * top-rated model when quota (429), overload (503), or timeout occurs.
+ * Automatically configures minimal thinking latency for fast structured generation,
+ * skips models on cooldown, and falls back or retries on transient 503 spikes.
  */
 export async function fetchGeminiWithCascade(
   options: GeminiCascadeOptions
 ): Promise<GeminiCascadeResult> {
-  const { apiKey, body, models, timeoutMs = 15000 } = options;
-  const candidateModels = getOrderedAvailableModels(models);
+  const { apiKey, body, models, timeoutMs = 24000 } = options;
+  const primaryList = getOrderedAvailableModels(models);
+  const retryTopModels = models?.slice(0, 3) ??
+    ["gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-3-flash-preview"];
   let lastErr = "";
 
-  for (const model of candidateModels) {
+  const attemptModel = async (
+    model: string,
+    useMinimalThinking: boolean
+  ): Promise<{ ok: true; data: unknown } | { ok: false; status: number | "TIMEOUT"; errText: string }> => {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
-
     try {
+      const payload = buildModelBody(body, useMinimalThinking);
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(body),
+          body: JSON.stringify(payload),
           signal: controller.signal,
         }
       );
       clearTimeout(timer);
 
       if (!res.ok) {
-        lastErr = await res.text();
-        markModelCooldown(model, res.status, lastErr);
-        console.warn(
-          `[GeminiCascade] Model "${model}" returned HTTP ${res.status} — cascading to next top-rated model.`
-        );
-        continue;
+        const errText = await res.text();
+        if (
+          res.status === 400 &&
+          useMinimalThinking &&
+          /thinking/i.test(errText)
+        ) {
+          return attemptModel(model, false);
+        }
+        return { ok: false, status: res.status, errText };
       }
 
       const data = await res.json();
-      return { data, modelUsed: model };
+      return { ok: true, data };
     } catch (err) {
       clearTimeout(timer);
       const isAbort = (err as Error)?.name === "AbortError";
-      lastErr = isAbort ? `Model ${model} timed out after ${timeoutMs}ms` : (err as Error)?.message || String(err);
-      markModelCooldown(model, isAbort ? "TIMEOUT" : 503, lastErr);
-      console.warn(
-        `[GeminiCascade] Model "${model}" failed (${lastErr}) — cascading to next top-rated model.`
-      );
-      continue;
+      const errText = isAbort
+        ? `Model ${model} timed out after ${timeoutMs}ms`
+        : (err as Error)?.message || String(err);
+      return { ok: false, status: isAbort ? "TIMEOUT" : 503, errText };
     }
+  };
+
+  for (const model of primaryList) {
+    const outcome = await attemptModel(model, true);
+    if (outcome.ok) {
+      return { data: outcome.data, modelUsed: model };
+    }
+    lastErr = outcome.errText;
+    markModelCooldown(model, outcome.status, outcome.errText);
+    console.warn(
+      `[GeminiCascade] Model "${model}" returned ${outcome.status} — cascading to next top-rated model.`
+    );
+  }
+
+  // Quick second-chance pass on top fast models after a brief pause in case of a 1-second 503 spike
+  await new Promise((r) => setTimeout(r, 1000));
+  for (const model of retryTopModels) {
+    const outcome = await attemptModel(model, true);
+    if (outcome.ok) {
+      modelCooldowns.delete(model);
+      return { data: outcome.data, modelUsed: model };
+    }
+    lastErr = outcome.errText;
   }
 
   throw new Error(formatGeminiError(lastErr));

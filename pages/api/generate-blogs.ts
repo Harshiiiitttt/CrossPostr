@@ -9,12 +9,12 @@ export default async function handler(
   if (req.method !== "POST") {
     return res.status(405).json({ error: "Method not allowed" });
   }
-  const { topic } = req.body as { topic: string };
+  const { topic, persona } = req.body as { topic: string; persona?: string };
   if (!topic || !topic.trim()) {
     return res.status(400).json({ error: "Please provide a blog topic." });
   }
   try {
-    const blog = await generateBlog(topic);
+    const blog = await generateBlog(topic, persona);
     res.status(200).json({ blog });
   } catch (err) {
     res.status(500).json({ error: (err as Error).message });

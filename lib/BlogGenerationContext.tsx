@@ -82,7 +82,12 @@ interface BlogGenerationContextType {
 
 const BlogGenerationContext = createContext<BlogGenerationContextType | undefined>(undefined);
 
-const generateMetaDescriptionHelper = (topicInput: string): string => {
+import { buildSmartMetaDescription } from "@/lib/blogGenerator";
+
+const generateMetaDescriptionHelper = (topicInput: string, aiMeta?: string): string => {
+  if (aiMeta && aiMeta.trim().length >= 140 && aiMeta.trim().length <= 165) {
+    return aiMeta.trim();
+  }
   const cleanTopic = topicInput
     .trim()
     .replace(/[?.!]+$/, "")
@@ -94,35 +99,7 @@ const generateMetaDescriptionHelper = (topicInput: string): string => {
 
   const isSafetyOrGear = /car|safety|harness|restraint|seatbelt|travel|crate|leash|collar|gear|carrier|seat/i.test(lowerTopic);
 
-  const candidates = isSafetyOrGear
-    ? [
-        `Learn about ${lowerTopic}. Discover expert travel safety tips, proper harness fitting guidelines, crash-tested gear advice, and essential road trip care.`,
-        `Discover essential facts about ${lowerTopic}. Learn proper harness fitting, travel restraint benefits, crash-tested gear, and safety tips for your pet.`,
-        `Learn about ${lowerTopic}. Discover key benefits of pet seatbelts, harness fitting guides, road trip safety tips, and expert pet travel advice.`,
-        `Learn about ${lowerTopic}. Discover proper harness fitting, crash-tested restraint tips, and expert road trip safety advice for your dog.`,
-      ]
-    : [
-        `Learn about ${lowerTopic}. Discover practical care tips, routine guidance, essential advice, and expert recommendations to keep your dog happy and healthy.`,
-        `Discover essential facts about ${lowerTopic}. Learn key daily care tips, practical owner guidance, and expert recommendations for your pet's well-being.`,
-        `Learn about ${lowerTopic}. Discover practical pet care advice, key daily tips, and essential guidance from pet experts to keep your companion thriving.`,
-        `Learn about ${lowerTopic}. Discover key causes, symptoms to watch for, practical home care tips, and expert vet guidance for your dog.`,
-        `Learn about ${lowerTopic}. Discover common causes, warning signs, safe treatment options, and preventative care tips for your dog.`,
-        `Learn about ${lowerTopic}. Discover causes, symptoms, and expert veterinary care tips to keep your dog healthy.`,
-      ];
-
-  for (const c of candidates) {
-    if (c.length >= 140 && c.length <= 165) return c;
-  }
-
-  // Guarantee exact 145-162 char optimal SERP length
-  let fallback = candidates[0];
-  if (fallback.length > 164) {
-    fallback = fallback.slice(0, 161).replace(/\s+\S*$/, "") + ".";
-  }
-  while (fallback.length < 142) {
-    fallback = fallback.replace(/\.$/, " for every pet parent.");
-  }
-  return fallback;
+  return buildSmartMetaDescription(topicInput);
 };
 
 export function BlogGenerationProvider({ children }: { children: ReactNode }) {
@@ -319,7 +296,7 @@ export function BlogGenerationProvider({ children }: { children: ReactNode }) {
       }
 
       const generatedBlog = data.blog;
-      const generatedMeta = generateMetaDescriptionHelper(activeTopic);
+      const generatedMeta = generateMetaDescriptionHelper(activeTopic, generatedBlog?.metaDescription);
 
       setBlog(generatedBlog);
       setMetaDescription(generatedMeta);

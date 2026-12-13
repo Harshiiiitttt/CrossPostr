@@ -1,13 +1,14 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { createPortal } from "react-dom";
-import type { LinkedInPosts, SeoBlog } from "@/lib/types";
+import { BLOG_WORD_TARGET, type LinkedInPosts, type SeoBlog } from "@/lib/types";
 import PawLoader from "@/components/PawLoader";
 import Toast, { type ToastType } from "@/components/Toast";
 import SeoMeter from "@/components/SeoMeter";
 import HistoryDrawer from "@/components/HistoryDrawer";
 import { useBlogGeneration } from "@/lib/BlogGenerationContext";
 import { computeSeoScore } from "@/lib/seoCalculator";
+import { parseQuestionTopic, buildSmartMetaDescription } from "@/lib/blogGenerator";
 
 interface Page3Props {
   onBack: () => void;
@@ -3210,7 +3211,7 @@ export default function Page3({ onBack, isActive }: Page3Props) {
   };
 
   const generateMetaDescription = (topicInput: string): string => {
-    const cleanTopic = topicInput.trim().replace(/\.$/, "");
+    const cleanTopic = parseQuestionTopic(topicInput).coreSubject;
     const mentionsDog = /dogs?/i.test(cleanTopic);
     const topicPhrase = mentionsDog ? cleanTopic : `${cleanTopic} in dogs`;
     const lowerTopic = topicPhrase.toLowerCase();
@@ -3268,7 +3269,7 @@ export default function Page3({ onBack, isActive }: Page3Props) {
 
   useEffect(() => {
     if (topic && topic.trim()) {
-      const cleanTopic = topic.trim().replace(/\.$/, "");
+      const cleanTopic = parseQuestionTopic(topic).coreSubject;
       const lower = cleanTopic.toLowerCase();
       setMetaDescriptionAlt(
         `Discover expert vet advice on ${lower}. Learn key warning signs, normal health cycles, and practical care tips to keep your pet happy and thriving.`
@@ -4072,6 +4073,11 @@ export default function Page3({ onBack, isActive }: Page3Props) {
 
       {/* ── Error ────────────────────────────────────────────── */}
       {error && <p className="p3-error">{error}</p>}
+      {blog && !loading && blog.approxWordCount < BLOG_WORD_TARGET && (
+        <p role="status">
+          This draft is {blog.approxWordCount.toLocaleString("en-US")} words, below the {BLOG_WORD_TARGET.toLocaleString("en-US")}-word target.
+        </p>
+      )}
 
       {/* ── Initial Empty State Recent Generations Quick-Resume Strip ───── */}
       {!blog && !loading && (
