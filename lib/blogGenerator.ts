@@ -365,14 +365,20 @@ function countWords(blog: Omit<SeoBlog, "approxWordCount">): number {
   return full.trim().split(/\s+/).filter(Boolean).length;
 }
 
-function stripInlineCtaDuplicates<T extends Omit<SeoBlog, "approxWordCount">>(blog: T): T {
+function cleanGeneratedBlog(blog: Omit<SeoBlog, "approxWordCount">): Omit<SeoBlog, "approxWordCount"> {
   const isCtaLine = (line: string) => line.trim() === VET_CTA.trim();
+  const unnumberHeading = (heading: string) => heading.replace(/^\s*(?:\(\d+\)|\d+[.)])\s+/, "");
   return {
     ...blog,
     sections: blog.sections.map((s) => ({
       ...s,
+      heading: unnumberHeading(s.heading),
       paragraphs: s.paragraphs?.filter((p) => !isCtaLine(p)),
       bullets: s.bullets?.filter((b) => !isCtaLine(b)),
+      subtopics: s.subtopics?.map((subtopic) => ({
+        ...subtopic,
+        subheading: unnumberHeading(subtopic.subheading),
+      })),
     })),
   };
 }
@@ -411,21 +417,21 @@ function getSmartFallbackBlog(topic: string): SeoBlog {
       ],
       sections: [
         {
-          heading: "1. What Is a Bone Infection (Osteomyelitis) in Dogs?",
+          heading: "What Is a Bone Infection (Osteomyelitis) in Dogs?",
           paragraphs: [
             `Osteomyelitis is an active infection and inflammation of the bone cortex and inner bone marrow. Healthy canine bones are normally well-protected from outside germs by skin, muscle, and a tough outer membrane called the periosteum. However, when those protective barriers are breached—or when microscopic pathogens travel through the bloodstream—bacteria or fungi can colonize the bone tissue itself.`,
             `Veterinarians classify canine bone infections into two main categories: acute osteomyelitis, which develops rapidly over days following an injury or bloodstream infection, and chronic osteomyelitis, which lingers for weeks or months if pockets of damaged bone shield bacteria from the immune system. Understanding this distinction helps pet parents appreciate why thorough veterinary diagnosis and full treatment courses are essential.`
           ]
         },
         {
-          heading: "2. How Do Bone Infections Affect Your Dog's Body and Mobility?",
+          heading: "How Do Bone Infections Affect Your Dog's Body and Mobility?",
           paragraphs: [
             `Inside an infected bone, the dog's immune system rushes white blood cells to fight off invading bacteria or fungal spores. Unlike soft tissue that can expand easily when swollen, bone is rigid, so internal inflammation creates intense pressure within the bone cavity. This pressure restricts local blood flow, causing throbbing bone pain and making your dog reluctant to put weight on the affected leg or move normally.`,
             `If the blood supply to a segment of bone remains blocked for too long, small pieces of bone tissue can lose vitality and form what veterinarians call a sequestrum. Because antibiotics cannot easily penetrate dead bone tissue, untreated infections can weaken the surrounding bone structure, delay fracture healing, and drain energy from your dog's entire body as their immune system works overtime.`
           ]
         },
         {
-          heading: "3. Warning Signs and Symptoms to Watch For at Home",
+          heading: "Warning Signs and Symptoms to Watch For at Home",
           paragraphs: [
             `Because dogs instinctively try to mask physical pain, the earliest clues of a bone infection often appear as subtle shifts in posture, gait, or energy before visible swelling becomes obvious. Pet parents should closely monitor their dog for these five clinical warning signs:`,
             `Catching these symptoms within the first few days of onset allows your veterinarian to take diagnostic X-rays and begin targeted antimicrobial therapy before deeper structural bone damage occurs.`
@@ -439,7 +445,7 @@ function getSmartFallbackBlog(topic: string): SeoBlog {
           ]
         },
         {
-          heading: "4. Primary Causes and Risk Factors for Canine Bone Infections",
+          heading: "Primary Causes and Risk Factors for Canine Bone Infections",
           paragraphs: [
             `Bone infections in dogs almost always trace back to one of three distinct pathways: direct trauma that exposes bone to surface bacteria, bloodstream spread from another part of the body, or regional fungal exposure. Below is a clear breakdown of the primary causes veterinarians encounter:`
           ],
@@ -468,7 +474,7 @@ function getSmartFallbackBlog(topic: string): SeoBlog {
           ]
         },
         {
-          heading: "5. Veterinary Diagnosis, Treatment, and Home Recovery Tips",
+          heading: "Veterinary Diagnosis, Treatment, and Home Recovery Tips",
           paragraphs: [
             `Diagnosing a bone infection accurately requires a thorough veterinary exam supported by diagnostic imaging and laboratory testing. Your veterinarian will typically perform digital X-rays (radiographs) or a CT scan to look for bone lysis (thinning) and new bone growth, alongside complete blood counts and a sterile bone biopsy or fluid culture. Identifying the exact bacterial or fungal species ensures your dog receives the precise medication needed rather than a broad guess.`,
             `Medical treatment typically involves a prolonged 4-to-8-week course of culture-guided oral or injectable antibiotics (or months of antifungal therapy for fungal cases), paired with veterinary anti-inflammatory pain relief. In chronic cases where dead bone (sequestrum) or infected hardware is present, surgical debridement and flushing may be performed. At home, consistent nursing care plays a vital role in a smooth recovery:`
@@ -482,7 +488,7 @@ function getSmartFallbackBlog(topic: string): SeoBlog {
           ]
         },
         {
-          heading: "6. When Should You See a Vet Immediately?",
+          heading: "When Should You See a Vet Immediately?",
           paragraphs: [
             `Because bone infections can progress into systemic bloodstream infections (sepsis) or permanently damage joints and bone stability if left untreated, prompt veterinary evaluation is critical. Never give human pain medications like ibuprofen, acetaminophen, or naproxen at home, as these are highly toxic to dogs.`,
             `Contact your veterinarian or an emergency animal hospital right away if you observe any of these urgent red-flag signs:`
@@ -541,21 +547,21 @@ function getSmartFallbackBlog(topic: string): SeoBlog {
       ],
       sections: [
         {
-          heading: `1. Understanding ${conditionNoun} in Dogs`,
+          heading: `Understanding ${conditionNoun} in Dogs`,
           paragraphs: [
             `${conditionNoun} plays a direct role in your dog's physical comfort, skin and musculoskeletal protection, and daily quality of life. Rather than relying on guesswork, understanding how your dog's body responds to environmental conditions and daily equipment helps you make smarter care choices.`,
             `When pet parents establish consistent, dog-friendly habits early on, they prevent avoidable discomfort, reduce stress, and strengthen the bond of trust with their canine companion.`
           ]
         },
         {
-          heading: `2. How ${conditionNoun} Impacts Your Dog's Daily Comfort and Health`,
+          heading: `How ${conditionNoun} Impacts Your Dog's Daily Comfort and Health`,
           paragraphs: [
             `A dog's physical well-being is closely tied to how well their coat, skin, and posture are supported during everyday routines. Neglecting proper technique or using ill-fitting tools can create skin irritation, physical strain, or heightened anxiety.`,
             `Conversely, matching your care approach to your dog's breed, size, coat structure, and temperament keeps their natural defenses strong and their energy levels balanced throughout the year.`
           ]
         },
         {
-          heading: "3. Key Signs Your Dog Needs Routine Adjustments",
+          heading: "Key Signs Your Dog Needs Routine Adjustments",
           paragraphs: [
             `Your dog communicates their physical comfort through subtle body language and physical cues. Watch closely for these five signs at home:`,
             `Spotting these early indicators allows you to adjust your tools, schedule, or environment before minor irritation turns into a larger veterinary concern.`
@@ -569,7 +575,7 @@ function getSmartFallbackBlog(topic: string): SeoBlog {
           ]
         },
         {
-          heading: "4. Primary Factors That Influence Success",
+          heading: "Primary Factors That Influence Success",
           paragraphs: [
             `Getting the best results with ${condLower} depends on understanding three foundational factors that affect every dog:`
           ],
@@ -598,7 +604,7 @@ function getSmartFallbackBlog(topic: string): SeoBlog {
           ]
         },
         {
-          heading: "5. Practical Best Practices and Home Care Tips",
+          heading: "Practical Best Practices and Home Care Tips",
           paragraphs: [
             `Building a reliable routine at home does not require complicated equipment—just consistency, patience, and attention to detail. Follow these five proven best practices to keep your dog safe and comfortable:`,
             `Incorporating these simple habits into your weekly schedule ensures your dog always looks, feels, and performs at their best.`
@@ -612,7 +618,7 @@ function getSmartFallbackBlog(topic: string): SeoBlog {
           ]
         },
         {
-          heading: "6. When Should You Consult a Veterinarian?",
+          heading: "When Should You Consult a Veterinarian?",
           paragraphs: [
             `While most routine aspects of ${condLower} can be managed comfortably at home, certain symptoms point to an underlying medical condition that requires professional veterinary care.`,
             `Schedule a veterinary evaluation promptly if you notice any of these five warning signs:`
@@ -673,21 +679,21 @@ function getSmartFallbackBlog(topic: string): SeoBlog {
     ],
     sections: [
       {
-        heading: `1. What Is ${conditionNoun} in Dogs?`,
+        heading: `What Is ${conditionNoun} in Dogs?`,
         paragraphs: [
           `${conditionNoun} in dogs refers to a specific clinical or physiological condition that requires attentive observation and targeted veterinary care. Unlike minor day-to-day quirks, true cases of ${condLower} involve measurable changes in your dog's tissue health, immune response, organ function, or physical comfort.`,
           `Veterinarians evaluate ${condLower} by looking at both localized symptoms and your dog's whole-body wellness—including their age, breed predispositions, immune status, and recent medical history. Understanding the fundamentals in plain language allows you to partner effectively with your veterinary team.`
         ]
       },
       {
-        heading: `2. How Does ${conditionNoun} Affect Your Dog's Body?`,
+        heading: `How Does ${conditionNoun} Affect Your Dog's Body?`,
         paragraphs: [
           `When a dog develops ${condLower}, their body initiates an internal protective response—often involving localized inflammation, immune cell activation, or shifts in tissue circulation and nerve signaling. Because dogs cannot tell us in words where they hurt, this internal strain frequently shows up as subtle changes in energy, posture, appetite, or behavior.`,
           `If addressed early, the body's tissues can heal and recover cleanly with targeted veterinary support. However, if the underlying trigger persists without treatment, chronic inflammation or progressive tissue stress can impact your dog's mobility, comfort, and overall vitality.`
         ]
       },
       {
-        heading: "3. Common Warning Signs and Symptoms to Watch For at Home",
+        heading: "Common Warning Signs and Symptoms to Watch For at Home",
         paragraphs: [
           `Because dogs naturally try to hide discomfort until a condition becomes pronounced, spotting early warning signs at home is your most powerful tool as a pet owner. Monitor your dog closely for these five clinical indicators:`,
           `Documenting when these symptoms started, how frequently they occur, and whether anything makes them better or worse provides invaluable diagnostic clues for your veterinarian.`
@@ -701,7 +707,7 @@ function getSmartFallbackBlog(topic: string): SeoBlog {
         ]
       },
       {
-        heading: `4. Primary Causes and Risk Factors Behind ${conditionNoun}`,
+        heading: `Primary Causes and Risk Factors Behind ${conditionNoun}`,
         paragraphs: [
           `Veterinary research shows that ${condLower} in dogs rarely happens in isolation. Instead, it typically stems from one or more of three core medical and environmental pathways:`
         ],
@@ -730,7 +736,7 @@ function getSmartFallbackBlog(topic: string): SeoBlog {
         ]
       },
       {
-        heading: "5. Veterinary Diagnosis, Treatment, and Home Care Tips",
+        heading: "Veterinary Diagnosis, Treatment, and Home Care Tips",
         paragraphs: [
           `When you bring your dog in for an evaluation, your veterinarian will perform a comprehensive physical exam and recommend targeted diagnostics—such as blood panels, cytology or bacterial cultures, digital X-rays, or ultrasound—to pinpoint the exact root cause of ${condLower}. Accurate testing ensures your dog receives precise, effective therapy from day one.`,
           `Depending on the diagnosis, veterinary treatment may include targeted prescription medications, pain and inflammation management, wound or tissue care, or specialized supportive therapy. At home, you can accelerate your dog's recovery with these five practical care habits:`
@@ -744,7 +750,7 @@ function getSmartFallbackBlog(topic: string): SeoBlog {
         ]
       },
       {
-        heading: "6. When Should You See a Vet Immediately?",
+        heading: "When Should You See a Vet Immediately?",
         paragraphs: [
           `While mild, transient symptoms still warrant a routine veterinary call, certain red-flag signs indicate an urgent medical situation that cannot wait. Never administer human over-the-counter pain relievers to your dog, as they can cause severe organ toxicity.`,
           `Seek immediate veterinary care if your dog displays any of the following emergency symptoms:`
@@ -809,7 +815,7 @@ export async function generateBlog(topic: string, persona?: string): Promise<Seo
         8192
       );
 
-      const cleaned = stripInlineCtaDuplicates(generated);
+      const cleaned = cleanGeneratedBlog(generated);
       placeEmergencySectionLast(cleaned.sections);
       if (!cleaned.vetCta || !cleaned.vetCta.includes(VET_CTA)) {
         cleaned.vetCta = VET_CTA;

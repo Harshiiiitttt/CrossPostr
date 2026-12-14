@@ -39,10 +39,12 @@ Scope: only works for Reels published by the account you authorize here.
    `https://www.googleapis.com/auth/youtube.upload` scope.
 3. Store the resulting access token (refresh as needed - tokens expire).
 
-## 5. Anthropic API (`ANTHROPIC_API_KEY`)
+## 5. Gemini API (`GEMINI_API_KEY`)
 
-1. Create a key at https://console.anthropic.com/settings/keys.
-2. Used by `lib/reviewGenerator.ts` and `lib/blogGenerator.ts`.
+1. Create a key in [Google AI Studio](https://aistudio.google.com/api-keys).
+2. For local development, set `GEMINI_API_KEY` in the project's `.env` or `.env.local` file, then restart the dev server.
+3. For Vercel, add `GEMINI_API_KEY` in the project's **Settings → Environment Variables** for the deployment environment you use, then redeploy.
+4. The key is used server-side for blogs, reviews, captions, and Social Engine posts.
 
 ## 6. Google Doc access (Page 3)
 
