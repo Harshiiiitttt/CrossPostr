@@ -114,16 +114,19 @@ export interface GeminiCascadeResult {
 
 function buildModelBody(
   body: Record<string, unknown>,
-  includeMinimalThinking: boolean
+  model: string,
+  includeThinking: boolean
 ): Record<string, unknown> {
-  if (!includeMinimalThinking) return body;
+  if (!includeThinking) return body;
   const genConfig = (body.generationConfig ?? {}) as Record<string, unknown>;
   if (genConfig.thinkingConfig) return body;
   return {
     ...body,
     generationConfig: {
       ...genConfig,
-      thinkingConfig: { thinkingLevel: "MINIMAL" },
+      thinkingConfig: {
+        thinkingLevel: model === "gemini-3.8-flash" || model === "gemini-3.7-flash" ? "LOW" : "MINIMAL",
+      },
     },
   };
 }
@@ -149,7 +152,7 @@ export async function fetchGeminiWithCascade(
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), timeoutMs);
     try {
-      const payload = buildModelBody(body, useMinimalThinking);
+      const payload = buildModelBody(body, model, useMinimalThinking);
       const res = await fetch(
         `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
         {

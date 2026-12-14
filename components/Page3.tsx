@@ -1,14 +1,14 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { createPortal } from "react-dom";
-import { BLOG_WORD_TARGET, type LinkedInPosts, type SeoBlog } from "@/lib/types";
+import type { LinkedInPosts, SeoBlog } from "@/lib/types";
 import PawLoader from "@/components/PawLoader";
 import Toast, { type ToastType } from "@/components/Toast";
 import SeoMeter from "@/components/SeoMeter";
 import HistoryDrawer from "@/components/HistoryDrawer";
 import { useBlogGeneration } from "@/lib/BlogGenerationContext";
 import { computeSeoScore } from "@/lib/seoCalculator";
-import { parseQuestionTopic, buildSmartMetaDescription } from "@/lib/blogGenerator";
+import { parseQuestionTopic, buildSmartMetaDescription, countBlogWords } from "@/lib/blogGenerator";
 
 interface Page3Props {
   onBack: () => void;
@@ -1729,11 +1729,11 @@ function StudioCanvasSkeleton({
       : count < 18
       ? "Parsing search intent & core canine subject..."
       : count < 35
-      ? "Structuring 6 H2 headings & Featured Snippet opening..."
+      ? "Organizing the opening and main sections..."
       : count < 52
-      ? "Drafting veterinary-grade sections & 3 H3 subtopics..."
+      ? "Writing sections and subheadings..."
       : count < 70
-      ? "Generating 5 schema-ready FAQs in parallel..."
+      ? "Preparing five FAQs..."
       : count < 85
       ? "Calibrating 1,450-word budget & keyword density..."
       : count < 96
@@ -3178,21 +3178,6 @@ export default function Page3({ onBack, isActive }: Page3Props) {
 
   const charMax = 150;
 
-  const calculateWords = (b: SeoBlog): number => {
-    const introText = b.intro.join(" ");
-    const conclusionText = b.conclusion.join(" ");
-    const sectionText = b.sections
-      .flatMap((s) => {
-        const paragraphs = s.paragraphs ?? [];
-        const bullets = s.bullets ?? [];
-        const subtopics = (s.subtopics ?? []).flatMap((st) => [st.subheading, ...st.paragraphs]);
-        return [s.heading, ...paragraphs, ...bullets, ...subtopics];
-      })
-      .join(" ");
-    const full = `${b.title} ${introText} ${sectionText} ${b.vetCta} ${conclusionText}`;
-    return full.trim().split(/\s+/).length;
-  };
-
   const getReadTime = (approxWords: number) => {
     const mins = Math.max(1, Math.ceil(approxWords / 225));
     return `${mins} min read`;
@@ -3203,7 +3188,7 @@ export default function Page3({ onBack, isActive }: Page3Props) {
   };
 
   const handleUpdateBlog = (updated: SeoBlog) => {
-    const count = calculateWords(updated);
+    const count = countBlogWords(updated);
     setBlog({ ...updated, approxWordCount: count });
     setIsEditing(false);
     setIsFocusMode(false);
@@ -3554,7 +3539,7 @@ export default function Page3({ onBack, isActive }: Page3Props) {
     triggerMicroConfetti(e);
     const rawTitle = (b.title || "CuddlyTails_SEO_Blog").replace(/<[^>]*>/g, "");
     const filename = `${rawTitle.replace(/[^a-zA-Z0-9_-]/g, "_")}.doc`;
-    const wordCount = b.approxWordCount || calculateWords(b) || 1200;
+    const wordCount = b.approxWordCount || countBlogWords(b) || 1200;
 
     const introHtml = formatHtmlParagraphs(b.intro, "font-size: 11pt; font-style: italic; line-height: 1.6; color: #334155; margin-bottom: 12pt;");
 
@@ -3626,7 +3611,7 @@ export default function Page3({ onBack, isActive }: Page3Props) {
     }
 
     const rawTitle = (b.title || "CuddlyTails_SEO_Blog").replace(/<[^>]*>/g, "");
-    const wordCount = b.approxWordCount || calculateWords(b) || 1200;
+    const wordCount = b.approxWordCount || countBlogWords(b) || 1200;
 
     const introHtml = formatHtmlParagraphs(b.intro, "font-size: 14px; color: #334155; font-style: italic; line-height: 1.75; margin-bottom: 16px;");
 
@@ -4073,11 +4058,6 @@ export default function Page3({ onBack, isActive }: Page3Props) {
 
       {/* ── Error ────────────────────────────────────────────── */}
       {error && <p className="p3-error">{error}</p>}
-      {blog && !loading && blog.approxWordCount < BLOG_WORD_TARGET && (
-        <p role="status">
-          This draft is {blog.approxWordCount.toLocaleString("en-US")} words, below the {BLOG_WORD_TARGET.toLocaleString("en-US")}-word target.
-        </p>
-      )}
 
       {/* ── Initial Empty State Recent Generations Quick-Resume Strip ───── */}
       {!blog && !loading && (
